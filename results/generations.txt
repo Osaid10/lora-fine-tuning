@@ -1,0 +1,66 @@
+======================================================================
+TEXT GENERATION COMPARISON
+GPT-2 Baseline vs. LoRA Fine-Tuned (WikiText-2)
+======================================================================
+
+PROMPT: The history of artificial intelligence began
+----------------------------------------
+BASELINE:
+The history of artificial intelligence began with the arrival of artificial intelligence in the late 1960s. At that time, AI was developing at an astonishing rate. The idea of artificial intelligence was so widespread that most people, including academics, believed that it was the future.
+
+For several decades, scientists had been researching AI. As the
+
+LORA FT:
+The history of artificial intelligence began when James and J was the of of , and of the that of the .
+
+
+ :
+
+
+ the a = a = : = = = = = @@ = =@ = =@
+
+
+ the = = = = = = = =@ =@
+
+
+@@@ =
+======================================================================
+
+PROMPT: Large language models are trained on
+----------------------------------------
+BASELINE:
+Large language models are trained on an individual's current language level. A learner can choose a language, but the learner must choose a language when they start training to learn.
+
+Language learning methods, on the other hand, are based on the learner's own language level. In addition, learners learn from experience.
+
+LORA FT:
+Large language models are trained on English and German , using the " "  and "  in and  = = to  English the "  = =  and   =  =  the , and  =   
+
+   = = = = = = = = = = = = = = = =
+======================================================================
+
+PROMPT: The most important breakthrough in machine learning was
+----------------------------------------
+BASELINE:
+The most important breakthrough in machine learning was found in the 1980s. The work was led by researchers at Princeton University and the University of Chicago. Using a computer program that used a variety of mathematical models, they were able to predict how many points people had in a given year based on an estimate of their square root of their probability of being
+
+LORA FT:
+The most important breakthrough in machine learning was by the University at University at , the that the trained the the machine the algorithm and the the the the it the the the the the a the it . the was a algorithm the which the in the the the by the its the the a the the the the the the the the the the the the
+======================================================================
+
+PROMPT: Natural language processing allows computers to
+----------------------------------------
+BASELINE:
+Natural language processing allows computers to process information without requiring human input, thus enabling them to process information faster than human beings can.
+
+The researchers compared the efficiency of processing data to how many words a human could write in a single sentence. Using this information, the researchers calculated that the average human could write an entire sentence. This
+
+LORA FT:
+Natural language processing allows computers to develop a from . , = = , = , and = = = = = language and vocabulary The ' is in = = = language and = = = language the language language a a = = = = = = = = = = =
+
+
+ = = = = language = = = =
+
+
+======================================================================
+
