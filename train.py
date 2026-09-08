@@ -54,7 +54,10 @@ class TextBlockDataset(Dataset):
 
 def build_dataset(split: str, tokenizer, block_size: int):
     raw = load_dataset("wikitext", "wikitext-2-raw-v1", split=split)
-    text = "\n\n".join(raw["text"])
+    # WikiText rows already carry their own trailing newlines and blank-line
+    # separators, so concatenate them verbatim. Joining on a blank line would
+    # inject separators that are not part of the corpus.
+    text = "".join(raw["text"])
     token_ids = tokenizer.encode(text)
     return TextBlockDataset(token_ids, block_size)
 
@@ -87,7 +90,17 @@ def train():
     logs = []
     step = 0
     model.train()
+
+    # Loss before any optimizer step. Because lora_B is zero-initialised, this is
+    # exactly the pretrained model's loss - a direct check that LoRA injection is
+    # a no-op at initialisation.
+    with torch.no_grad():
+        x0, y0 = next(iter(loader))
+        init_loss = model(input_ids=x0.to(device), labels=y0.to(device)).loss.item()
+    print(f"Step 0 loss (pretrained, pre-update): {init_loss:.4f}")
+
     start = time.time()
+    logs.append({"step": 0, "loss": init_loss, "elapsed_s": 0.0})
 
     print(f"\nTraining for {MAX_STEPS} steps...")
     pbar = tqdm(total=MAX_STEPS)
@@ -135,9 +148,27 @@ def train():
     df = pd.DataFrame(logs)
     df.to_csv("results/training_loss.csv", index=False)
 
-    # Plot
+    plot_loss(df)
+    return df
+
+
+def plot_loss(df, out_path: str = "results/training_loss.png"):
+    """
+    Plot the logged loss.
+
+    The logged value is a single mini-batch's loss, so it is inherently noisy;
+    the raw trace is drawn faintly and a rolling mean carries the trend, rather
+    than presenting the raw curve as if it were smooth.
+    """
+    trend = df["loss"].rolling(window=5, min_periods=1).mean()
+
     fig, ax = plt.subplots(figsize=(9, 5))
-    ax.plot(df["step"], df["loss"], color="#2563EB", linewidth=2, label=f"LoRA (r={RANK})")
+    ax.plot(df["step"], df["loss"], color="#93B4F5", linewidth=1.4,
+            label="Per-batch loss")
+    ax.plot(df["step"], trend, color="#2563EB", linewidth=2.4,
+            label="Rolling mean (5 logs)")
+    ax.axhline(df["loss"].iloc[0], linestyle="--", color="#94A3B8", linewidth=1.2,
+               label=f"Pretrained, step 0 ({df['loss'].iloc[0]:.2f})")
     ax.set_xlabel("Training Step", fontsize=12)
     ax.set_ylabel("Cross-Entropy Loss", fontsize=12)
     ax.set_title(
@@ -148,11 +179,9 @@ def train():
     ax.legend(fontsize=10)
     ax.grid(True, alpha=0.3)
     fig.tight_layout()
-    fig.savefig("results/training_loss.png", dpi=150)
-    print("Saved: results/training_loss.png")
+    fig.savefig(out_path, dpi=150)
+    print(f"Saved: {out_path}")
     plt.close(fig)
-
-    return df
 
 
 if __name__ == "__main__":

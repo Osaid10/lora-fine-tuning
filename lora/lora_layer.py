@@ -34,10 +34,12 @@ class LoRALinear(nn.Module):
         self.rank = rank
         self.scaling = alpha / rank
 
-        # Frozen pretrained weight (registered as buffer so it moves with .to(device))
-        self.register_buffer("weight", weight.clone())
+        # Frozen pretrained weight. Kept as an nn.Parameter with requires_grad=False
+        # (not a buffer) so that model.parameters() still sees it: otherwise every
+        # wrapped weight silently disappears from parameter counts.
+        self.weight = nn.Parameter(weight.clone(), requires_grad=False)
         if bias is not None:
-            self.register_buffer("bias", bias.clone())
+            self.bias = nn.Parameter(bias.clone(), requires_grad=False)
         else:
             self.bias = None
 
@@ -85,7 +87,7 @@ def from_conv1d(conv: Conv1D, rank: int = 4, alpha: float = 32.0) -> "LoRALinear
     return LoRALinear(
         in_features=in_features,
         out_features=out_features,
-        weight=conv.weight.data.T,   # transpose to (out, in) convention
+        weight=conv.weight.data.T.contiguous(),   # transpose to (out, in) convention
         bias=conv.bias.data if conv.bias is not None else None,
         rank=rank,
         alpha=alpha,

@@ -10,12 +10,23 @@ Based on *Hu et al., 2022 — "LoRA: Low-Rank Adaptation of Large Language Model
 
 ## Headline Results
 
-**Training just 0.33% of parameters cuts perplexity by ~20×:**
+**Training just 0.33% of parameters cuts validation perplexity by 40%:**
 
-| Model | Perplexity |
+| Model | WikiText-2 val. perplexity |
 |---|---|
-| GPT-2 Baseline | 8358.04 |
-| GPT-2 + LoRA (r=4) | **422.11** |
+| GPT-2 Baseline | 59.15 |
+| GPT-2 + LoRA (r=4), 200 steps | **35.48** |
+
+That is a 1.67× improvement from updating 405,504 of GPT-2's 124M weights, with
+training loss falling 4.76 → 3.70 over 200 steps.
+
+<sub>**Measurement protocol.** Perplexity is the exponential of the mean per-token
+negative log-likelihood over the *full* WikiText-2 validation split, chunked into
+non-overlapping 128-token blocks. Because each block only ever sees 128 tokens of
+context, these numbers sit above the ~29 usually quoted for GPT-2 on WikiText-2,
+which is measured with the full 1024-token context window. The baseline and the
+LoRA model are scored with the identical pipeline, so the *relative* improvement
+is the meaningful figure.</sub>
 
 **Parameter efficiency across ranks** (GPT-2, 124M params):
 
@@ -29,6 +40,7 @@ Based on *Hu et al., 2022 — "LoRA: Low-Rank Adaptation of Large Language Model
 | 32 | 3,244,032 | 2.61% |
 | Full Fine-Tune | 124,439,808 | 100% |
 
+![Perplexity: baseline vs LoRA](results/perplexity_bar.png)
 ![Parameter efficiency](results/parameter_efficiency.png)
 ![Training loss](results/training_loss.png)
 

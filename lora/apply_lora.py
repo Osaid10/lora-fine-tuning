@@ -5,7 +5,13 @@ from transformers.pytorch_utils import Conv1D
 
 from .lora_layer import LoRALinear, from_conv1d, from_linear
 
-# GPT-2 attention projection names we target (Q+V, skipping K per the paper)
+# GPT-2 projections we target.
+#
+# NOTE: GPT-2 fuses Q, K and V into a single `c_attn` matrix, so wrapping it
+# adapts all three at once - we cannot isolate Q and V the way the paper does
+# without slicing the fused weight. `c_proj` matches both the attention output
+# projection and the MLP output projection, so all 36 of those layers are
+# adapted too. This is a superset of the paper's W_q/W_v configuration.
 DEFAULT_TARGET_MODULES = {"c_attn", "c_proj"}
 
 

@@ -33,19 +33,28 @@ PROMPTS = [
 
 
 def compute_perplexity(model, loader, device):
+    """
+    Token-level perplexity: exp of the mean negative log-likelihood per
+    *predicted* token.
+
+    GPT-2 shifts internally, so a block of N input tokens yields N-1
+    predictions. Weighting each batch by the number of predictions it
+    actually contributed (rather than by labels.numel()) keeps the average
+    correct even when blocks are ragged.
+    """
     model.eval()
-    total_loss = 0.0
+    total_nll = 0.0
     total_tokens = 0
     with torch.no_grad():
         for input_ids, labels in loader:
             input_ids = input_ids.to(device)
             labels = labels.to(device)
             outputs = model(input_ids=input_ids, labels=labels)
-            batch_tokens = labels.numel()
-            total_loss += outputs.loss.item() * batch_tokens
-            total_tokens += batch_tokens
-    avg_loss = total_loss / total_tokens
-    return math.exp(avg_loss)
+            n_predicted = labels.shape[0] * (labels.shape[1] - 1)
+            total_nll += outputs.loss.item() * n_predicted
+            total_tokens += n_predicted
+    avg_nll = total_nll / total_tokens
+    return math.exp(avg_nll)
 
 
 def generate_samples(model, tokenizer, prompts, device, max_new_tokens=60):

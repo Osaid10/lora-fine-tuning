@@ -6,61 +6,40 @@ GPT-2 Baseline vs. LoRA Fine-Tuned (WikiText-2)
 PROMPT: The history of artificial intelligence began
 ----------------------------------------
 BASELINE:
-The history of artificial intelligence began with the arrival of artificial intelligence in the late 1960s. At that time, AI was developing at an astonishing rate. The idea of artificial intelligence was so widespread that most people, including academics, believed that it was the future.
-
-For several decades, scientists had been researching AI. As the
+The history of artificial intelligence began with the emergence of the transistor. In the 1950s, researchers began to understand that the human brain is made up of three parts: the hippocampus, the cortex, and the amygdala. These three parts were responsible for the emotional, social, and behavioral components of human behavior. Since then, we have
 
 LORA FT:
-The history of artificial intelligence began when James and J was the of of , and of the that of the .
-
-
- :
-
-
- the a = a = : = = = = = @@ = =@ = =@
-
-
- the = = = = = = = =@ =@
-
-
-@@@ =
+The history of artificial intelligence began in the early 1990s , when the IBM research team discovered that neural networks could detect and perform complex tasks , such as sorting the names of the word 's nearest relatives , as well as searching for the most common word in a dictionary . This discovery prompted a number of innovations , such as a new
 ======================================================================
 
 PROMPT: Large language models are trained on
 ----------------------------------------
 BASELINE:
-Large language models are trained on an individual's current language level. A learner can choose a language, but the learner must choose a language when they start training to learn.
+Large language models are trained on a number of different aspects of language, including lexical structure, grammatical structure, and syntactic semantics.
 
-Language learning methods, on the other hand, are based on the learner's own language level. In addition, learners learn from experience.
+We also train language models on other aspects of language such as lexical structure, semantic structure, and syntactic semantics, and then use the language model to understand and explain how these
 
 LORA FT:
-Large language models are trained on English and German , using the " "  and "  in and  = = to  English the "  = =  and   =  =  the , and  =   
-
-   = = = = = = = = = = = = = = = =
+Large language models are trained on a series of linguistic tasks , including the use of a verb , noun , verb , or adjective , as well as in their specific contexts . In general , the use of these models is often done on the basis of the formal grammar , rather than a priori grammar . 
+ The semantics of the
 ======================================================================
 
 PROMPT: The most important breakthrough in machine learning was
 ----------------------------------------
 BASELINE:
-The most important breakthrough in machine learning was found in the 1980s. The work was led by researchers at Princeton University and the University of Chicago. Using a computer program that used a variety of mathematical models, they were able to predict how many points people had in a given year based on an estimate of their square root of their probability of being
+The most important breakthrough in machine learning was achieved by the first generation of self-learning neural networks. This technology is now being used to better understand the properties of object-oriented design and to make machine learning algorithms more efficient. The first generation of self-learning neural networks (SSNs) are using an approach called artificial intelligence to help
 
 LORA FT:
-The most important breakthrough in machine learning was by the University at University at , the that the trained the the machine the algorithm and the the the the it the the the the the a the it . the was a algorithm the which the in the the the by the its the the a the the the the the the the the the the the the
+The most important breakthrough in machine learning was made by the Stanford computer scientist Carl Nassar in 1994. Nassar's work was published in the journal Computational Methods in Computer Science . The paper, titled " Machine Learning in the Age of the Internet ," was written by Nassar , and was based on the work of Richard Lindzen , who
 ======================================================================
 
 PROMPT: Natural language processing allows computers to
 ----------------------------------------
 BASELINE:
-Natural language processing allows computers to process information without requiring human input, thus enabling them to process information faster than human beings can.
-
-The researchers compared the efficiency of processing data to how many words a human could write in a single sentence. Using this information, the researchers calculated that the average human could write an entire sentence. This
+Natural language processing allows computers to work with complex and complex data in a way that makes them easy to understand. For example, we can use a simple algorithm to write a series of words and numbers in a simple language to represent a mathematical problem. However, we can also write a series of sentences in a language to represent a problem
 
 LORA FT:
-Natural language processing allows computers to develop a from . , = = , = , and = = = = = language and vocabulary The ' is in = = = language and = = = language the language language a a = = = = = = = = = = =
-
-
- = = = = language = = = =
-
-
+Natural language processing allows computers to recognize the voice of an individual who is not the same person as the person who was spoken to by the computer. 
+ The computer then displays the individual's name on the screen, where it displays a list of people who are known by the computer . The person who is identified as the person in
 ======================================================================
 
