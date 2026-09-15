@@ -20,13 +20,35 @@ Based on *Hu et al., 2022 — "LoRA: Low-Rank Adaptation of Large Language Model
 That is a 1.64× improvement from updating 405,504 of GPT-2's 124M weights.
 Every number here comes from a seeded run, so `python train.py` reproduces it.
 
-<sub>**Measurement protocol.** Perplexity is the exponential of the mean per-token
+**Measurement protocol.** Perplexity is the exponential of the mean per-token
 negative log-likelihood over the *full* WikiText-2 validation split, chunked into
-non-overlapping 128-token blocks. Because each block only ever sees 128 tokens of
-context, these numbers sit above the ~29 usually quoted for GPT-2 on WikiText-2,
-which is measured with the full 1024-token context window. The baseline and the
-LoRA model are scored with the identical pipeline, so the *relative* improvement
-is the meaningful figure.</sub>
+non-overlapping 128-token blocks. Both models are scored with the identical
+pipeline, so the relative improvement is the meaningful figure.
+
+These absolute values sit above the ~29.4 usually quoted for GPT-2 on WikiText-2
+because that figure uses the model's full context. Rather than assert that,
+`context_check.py` measures it — scoring the untouched baseline at increasing
+block sizes:
+
+| Eval context | Blocks | Baseline perplexity |
+|---|---|---|
+| 128 tokens | 1,931 | 59.15 |
+| 256 tokens | 965 | 44.43 |
+| 512 tokens | 482 | 35.83 |
+| 1024 tokens (GPT-2's full window) | 241 | **30.58** |
+
+Perplexity falls monotonically with context and lands at 30.58, within 1.18 of the
+published reference — non-overlapping blocks are slightly harsher than the strided
+evaluation normally used, so landing just above it is expected. The 128-token
+figure also reproduces `evaluate.py`'s baseline to the digit, via an independently
+constructed loader. So the 128-token numbers are a consistent but pessimistic
+measurement, not a broken one.
+
+<sub>Worth noting honestly: the baseline at 512-token context (35.83) scores about the same
+as our LoRA model at 128-token context (36.04). Context length and adaptation are
+orthogonal axes — the LoRA comparison is apples-to-apples at fixed context — but it is a
+useful reminder that a 39% perplexity drop on a narrow corpus is not a general
+capability gain.</sub>
 
 **Accuracy vs. rank — the curve is flat.** Each rank trains its own adapter under
 an identical budget and is scored on the full validation split:

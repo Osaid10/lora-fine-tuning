@@ -1,0 +1,5 @@
+Block size (tokens),Blocks,Batch size,Perplexity,Wall time (s)
+128,1931,8,59.15,1562.2
+256,965,4,44.43,1017.8
+512,482,2,35.83,829.4
+1024,241,1,30.58,843.4
