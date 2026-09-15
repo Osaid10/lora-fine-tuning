@@ -1,5 +1,7 @@
 # LoRA Fine-Tuning from Scratch
 
+[![tests](https://github.com/Osaid10/lora-fine-tuning/actions/workflows/ci.yml/badge.svg)](https://github.com/Osaid10/lora-fine-tuning/actions/workflows/ci.yml)
+
 > A from-scratch implementation of **LoRA (Low-Rank Adaptation)** for parameter-efficient fine-tuning of LLMs — applied to GPT-2, with a full evaluation across ranks.
 
 LoRA freezes the pretrained weights `W` and learns a low-rank update `ΔW = B·A` (where `A ∈ R^{r×d_in}`, `B ∈ R^{d_out×r}`, rank `r ≪ min(d_in, d_out)`), so only a tiny fraction of parameters are trained. This repo implements the LoRA layer by hand (no PEFT library), wires it into GPT-2, trains it, and benchmarks the accuracy/efficiency trade-off.

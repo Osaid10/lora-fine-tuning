@@ -1,0 +1,48 @@
+# Runs the LoRA layer's unit tests on every push and pull request.
+#
+# These are the tests that guard the published numbers: several are regression
+# tests for bugs that silently corrupted this repo's earlier results (B not
+# zero-initialised, the Conv1D transpose, alpha/rank scaling). Those failures are
+# invisible at runtime — the model trains and reports a perplexity either way —
+# so they have to be caught here rather than noticed later.
+#
+# CPU-only torch on purpose: the tests exercise the layer maths directly and
+# need no model download, so the whole job runs in well under a minute. The
+# default torch wheel would pull ~2.5 GB of CUDA for nothing.
+
+name: tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: pytest (python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install transformers pytest
+
+      - name: Run tests
+        env:
+          USE_TF: "0"   # Keras 3 breaks transformers' TF import path
+        run: pytest test_lora.py -v
