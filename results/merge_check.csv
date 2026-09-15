@@ -1,0 +1,4 @@
+Model,LoRA layers,Forward pass (ms),Overhead vs. base (%)
+GPT-2 (no adapter),0,501.7,0.0
+GPT-2 + LoRA r=4 (unmerged),36,540.9,7.8
+GPT-2 + LoRA r=4 (merged),0,538.6,7.3

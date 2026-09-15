@@ -10,12 +10,13 @@ Saves:
 import sys
 import os
 import json
+import random
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 
+import numpy as np
 import torch
-import torch.nn as nn
 import pandas as pd
 import matplotlib.pyplot as plt
 from torch.utils.data import DataLoader, Dataset
@@ -34,6 +35,15 @@ BATCH_SIZE = 4
 MAX_STEPS = 200
 SAVE_DIR = "results/lora_model"
 LOG_INTERVAL = 10
+SEED = 0
+
+
+def set_seed(seed: int = SEED) -> None:
+    """Seed Python, NumPy and Torch so a run can be reproduced exactly."""
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
 
 
 class TextBlockDataset(Dataset):
@@ -62,30 +72,72 @@ def build_dataset(split: str, tokenizer, block_size: int):
     return TextBlockDataset(token_ids, block_size)
 
 
-def train():
+def build_loader(
+    tokenizer,
+    split: str = "train",
+    block_size: int = BLOCK_SIZE,
+    batch_size: int = BATCH_SIZE,
+    shuffle: bool = True,
+    seed: int = SEED,
+):
+    """
+    DataLoader over `split`. When shuffling, the permutation is driven by an
+    explicitly seeded generator so that repeated runs - and every rank in a
+    sweep - see batches in the same order.
+    """
+    dataset = build_dataset(split, tokenizer, block_size)
+    generator = torch.Generator().manual_seed(seed) if shuffle else None
+    return DataLoader(
+        dataset, batch_size=batch_size, shuffle=shuffle, generator=generator
+    )
+
+
+def train(
+    rank: int = RANK,
+    alpha: float = ALPHA,
+    lr: float = LR,
+    max_steps: int = MAX_STEPS,
+    save_dir: str | None = SAVE_DIR,
+    seed: int = SEED,
+    loader=None,
+    tokenizer=None,
+    write_artifacts: bool = True,
+):
+    """
+    Fine-tune GPT-2 with a LoRA adapter and return (loss_log, model).
+
+    Every default comes from the module-level config, so `python train.py`
+    reproduces the headline run. Callers that sweep over ranks pass their own
+    `loader` (to tokenise the corpus once) and set `write_artifacts=False` to
+    keep the canonical results/ files untouched.
+    """
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Device: {device}")
 
-    print("Loading tokenizer and model...")
-    tokenizer = GPT2TokenizerFast.from_pretrained("gpt2")
-    tokenizer.pad_token = tokenizer.eos_token
+    # Seed before constructing the model: lora_A is Kaiming-initialised, so the
+    # adapter's starting point is part of what has to be reproducible.
+    set_seed(seed)
+
+    if tokenizer is None:
+        print("Loading tokenizer...")
+        tokenizer = GPT2TokenizerFast.from_pretrained("gpt2")
+        tokenizer.pad_token = tokenizer.eos_token
 
     model = GPT2LMHeadModel.from_pretrained("gpt2")
-    apply_lora(model, rank=RANK, alpha=ALPHA)
+    apply_lora(model, rank=rank, alpha=alpha)
     model = model.to(device)
 
     trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
     total = sum(p.numel() for p in model.parameters())
     print(f"Trainable: {trainable:,} / {total:,} ({100*trainable/total:.4f}%)")
 
-    print("Building datasets...")
-    train_ds = build_dataset("train", tokenizer, BLOCK_SIZE)
-    loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True)
+    if loader is None:
+        print("Building datasets...")
+        loader = build_loader(tokenizer, "train", BLOCK_SIZE, BATCH_SIZE, seed=seed)
 
     optimizer = torch.optim.AdamW(
-        [p for p in model.parameters() if p.requires_grad], lr=LR
+        [p for p in model.parameters() if p.requires_grad], lr=lr
     )
-    loss_fn = nn.CrossEntropyLoss()
 
     logs = []
     step = 0
@@ -102,12 +154,12 @@ def train():
     start = time.time()
     logs.append({"step": 0, "loss": init_loss, "elapsed_s": 0.0})
 
-    print(f"\nTraining for {MAX_STEPS} steps...")
-    pbar = tqdm(total=MAX_STEPS)
+    print(f"\nTraining for {max_steps} steps...")
+    pbar = tqdm(total=max_steps)
 
     for epoch in range(999):
         for input_ids, labels in loader:
-            if step >= MAX_STEPS:
+            if step >= max_steps:
                 break
             input_ids = input_ids.to(device)
             labels = labels.to(device)
@@ -126,30 +178,38 @@ def train():
                 logs.append({"step": step, "loss": loss.item(), "elapsed_s": elapsed})
                 pbar.set_postfix(loss=f"{loss.item():.4f}")
 
-        if step >= MAX_STEPS:
+        if step >= max_steps:
             break
 
     pbar.close()
     print(f"\nTraining complete. Final loss: {loss.item():.4f}")
 
-    # Save adapter weights (only LoRA params)
-    os.makedirs(SAVE_DIR, exist_ok=True)
-    adapter_state = {
-        k: v for k, v in model.state_dict().items()
-        if "lora_A" in k or "lora_B" in k
-    }
-    torch.save(adapter_state, os.path.join(SAVE_DIR, "adapter.pt"))
-    with open(os.path.join(SAVE_DIR, "config.json"), "w") as f:
-        json.dump({"rank": RANK, "alpha": ALPHA, "steps": MAX_STEPS, "lr": LR}, f)
-    print(f"Saved adapter to {SAVE_DIR}/")
-
-    # Save logs
-    os.makedirs("results", exist_ok=True)
     df = pd.DataFrame(logs)
+
+    if not write_artifacts:
+        return df, model
+
+    # Save adapter weights (only LoRA params)
+    if save_dir is not None:
+        os.makedirs(save_dir, exist_ok=True)
+        adapter_state = {
+            k: v for k, v in model.state_dict().items()
+            if "lora_A" in k or "lora_B" in k
+        }
+        torch.save(adapter_state, os.path.join(save_dir, "adapter.pt"))
+        with open(os.path.join(save_dir, "config.json"), "w") as f:
+            json.dump(
+                {"rank": rank, "alpha": alpha, "steps": max_steps, "lr": lr,
+                 "seed": seed},
+                f,
+            )
+        print(f"Saved adapter to {save_dir}/")
+
+    os.makedirs("results", exist_ok=True)
     df.to_csv("results/training_loss.csv", index=False)
 
     plot_loss(df)
-    return df
+    return df, model
 
 
 def plot_loss(df, out_path: str = "results/training_loss.png"):

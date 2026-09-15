@@ -6,40 +6,44 @@ GPT-2 Baseline vs. LoRA Fine-Tuned (WikiText-2)
 PROMPT: The history of artificial intelligence began
 ----------------------------------------
 BASELINE:
-The history of artificial intelligence began with the emergence of the transistor. In the 1950s, researchers began to understand that the human brain is made up of three parts: the hippocampus, the cortex, and the amygdala. These three parts were responsible for the emotional, social, and behavioral components of human behavior. Since then, we have
+The history of artificial intelligence began in the 1950s, when IBM began using a machine learning algorithm to improve the computer's ability to classify a set of numbers. IBM's AI systems have since advanced to an advanced state known as machine learning, or MBL.
+
+MBL is now a widely used technology in the field of
 
 LORA FT:
-The history of artificial intelligence began in the early 1990s , when the IBM research team discovered that neural networks could detect and perform complex tasks , such as sorting the names of the word 's nearest relatives , as well as searching for the most common word in a dictionary . This discovery prompted a number of innovations , such as a new
+The history of artificial intelligence began in the late 1960s with the work of Sir Isaac Newton and his co-authors on the theoretical foundations of quantum mechanics and quantum mechanical systems . Newton formulated a theory of the world that would be described as " Newtonian " if applied to all physical systems , and it led to the development of several
 ======================================================================
 
 PROMPT: Large language models are trained on
 ----------------------------------------
 BASELINE:
-Large language models are trained on a number of different aspects of language, including lexical structure, grammatical structure, and syntactic semantics.
-
-We also train language models on other aspects of language such as lexical structure, semantic structure, and syntactic semantics, and then use the language model to understand and explain how these
+Large language models are trained on a particular problem, or a particular model, or a particular task, to be an appropriate solution to the problem. A language model can be trained on any of the following types of problem solving problems: (1) problems involving information flow (such as information processing or information retrieval), or (2)
 
 LORA FT:
-Large language models are trained on a series of linguistic tasks , including the use of a verb , noun , verb , or adjective , as well as in their specific contexts . In general , the use of these models is often done on the basis of the formal grammar , rather than a priori grammar . 
- The semantics of the
+Large language models are trained on a single language and it is possible that this can be a problem for each language . To deal with this , we would need to train the model in English . Our approach involves finding a set of English grammar rules that can be applied to each language and learning how to use them . The first sentence of
 ======================================================================
 
 PROMPT: The most important breakthrough in machine learning was
 ----------------------------------------
 BASELINE:
-The most important breakthrough in machine learning was achieved by the first generation of self-learning neural networks. This technology is now being used to better understand the properties of object-oriented design and to make machine learning algorithms more efficient. The first generation of self-learning neural networks (SSNs) are using an approach called artificial intelligence to help
+The most important breakthrough in machine learning was the discovery that artificial intelligence can outperform human-level learning.
+
+And it's not just the human-level learning that's being underestimated. It's the AI that's taking over the world.
+
+In the last few years, researchers have shown that the brain is smarter than ever.
 
 LORA FT:
-The most important breakthrough in machine learning was made by the Stanford computer scientist Carl Nassar in 1994. Nassar's work was published in the journal Computational Methods in Computer Science . The paper, titled " Machine Learning in the Age of the Internet ," was written by Nassar , and was based on the work of Richard Lindzen , who
+The most important breakthrough in machine learning was achieved by the implementation of a new type of linear algebra . This new type of linear algebra was based on the natural logarithmic transformation of the natural logarithmic transform . The logarithmic transformation is a direct approximation to the natural logarithmic function , and this new type
 ======================================================================
 
 PROMPT: Natural language processing allows computers to
 ----------------------------------------
 BASELINE:
-Natural language processing allows computers to work with complex and complex data in a way that makes them easy to understand. For example, we can use a simple algorithm to write a series of words and numbers in a simple language to represent a mathematical problem. However, we can also write a series of sentences in a language to represent a problem
+Natural language processing allows computers to easily convert from one language to another.
+
+A word processor can convert a word from one language to another, and use that language to write code. For example, a computer might translate an English sentence into an English word. The computer then interprets the translation using a specific language, such as
 
 LORA FT:
-Natural language processing allows computers to recognize the voice of an individual who is not the same person as the person who was spoken to by the computer. 
- The computer then displays the individual's name on the screen, where it displays a list of people who are known by the computer . The person who is identified as the person in
+Natural language processing allows computers to perform tasks such as calculating the approximate value of the sum of the parts of the two letters @-@ words and translating the words into the correct spelling . This processing also allows computers to recognize the character @-@ words that appear in the word @-@ words . The first step of this processing
 ======================================================================
 

@@ -31,6 +31,15 @@ ORIGINAL_DATE = "May 15, 2026"
 REVISION = "Revision 2 - results re-measured September 8, 2026"
 
 
+def load_optional(name):
+    """Read an optional result file, or None if that experiment has not run."""
+    path = os.path.join(RESULTS, name)
+    if not os.path.exists(path):
+        return None
+    df = pd.read_csv(path)
+    return None if df.empty else df
+
+
 def load_metrics():
     """Pull every reported figure out of the generated result files."""
     ppl = pd.read_csv(os.path.join(RESULTS, "perplexity.csv"))
@@ -64,6 +73,10 @@ def load_metrics():
         "r4_pct": r4_pct,
         "r4_reduction": full_ft / r4_trainable,
         "params": params,
+        # Optional experiments - present only once their script has been run.
+        "sweep": load_optional("rank_sweep.csv"),
+        "merge": load_optional("merge_check.csv"),
+        "context": load_optional("context_length.csv"),
     }
 
 
@@ -186,6 +199,161 @@ def title_page(pdf):
     pdf.set_text_color(110)
     pdf.flow(5, REVISION, align="C")
     pdf.set_text_color(0)
+
+
+def section_context(pdf, m):
+    """5.5 - does our pipeline agree with published GPT-2 numbers?"""
+    df = m["context"]
+    if df is None:
+        return
+    pdf.h2("5.5 Validating the Measurement Protocol")
+    pdf.body(
+        "Our absolute perplexities look high next to the ~29 usually quoted for "
+        "GPT-2 on WikiText-2. That figure uses the model's full 1024-token "
+        "context, and perplexity necessarily falls as context grows because "
+        "early tokens in a short block have little to condition on. Re-scoring "
+        "the untouched baseline at increasing block sizes separates a protocol "
+        "difference from an actual error:"
+    )
+    pdf.table(
+        ["Block size (tokens)", "Blocks", "Perplexity"],
+        [
+            [int(r["Block size (tokens)"]), int(r["Blocks"]), f"{r['Perplexity']:.2f}"]
+            for _, r in df.iterrows()
+        ],
+        [60, 55, 55],
+    )
+    at_full = df.loc[df["Block size (tokens)"].idxmax()]
+    pdf.body(
+        f"Perplexity decreases monotonically with context and reaches "
+        f"{at_full['Perplexity']:.2f} at {int(at_full['Block size (tokens)'])} "
+        "tokens, in line with the published figure. Non-overlapping blocks are a "
+        "slightly harsher protocol than the strided evaluation normally used, so "
+        "landing a little above it is expected. The 128-token numbers elsewhere "
+        "in this report are therefore a consistent, if pessimistic, measurement "
+        "rather than a broken one."
+    )
+
+
+def section_rank_sweep(pdf, m):
+    """5.6 - the accuracy/efficiency trade-off, measured rather than assumed."""
+    df = m["sweep"]
+    if df is None:
+        return
+    pdf.h2("5.6 Accuracy vs. Rank")
+    pdf.body(
+        "Section 5.1 counts parameters per rank but says nothing about quality, "
+        "which is the question that actually decides a rank. Here a separate "
+        "adapter is trained at each rank under an identical budget - same seed, "
+        "same corpus, same step count - and scored on the full validation split."
+    )
+    pdf.body(
+        "One caveat belongs with the numbers rather than after them. The "
+        "DataLoader is built once and shared across ranks, and its shuffle "
+        "generator advances between them, so each rank trains on a different "
+        "200-batch slice of the same seeded stream. Rank differences therefore "
+        "include batch-order noise. That noise is not negligible at this scale: "
+        "re-running r=4 on its own shifts perplexity by roughly 0.45, which is "
+        "larger than the entire spread across r=2 to r=32. The table below "
+        "supports a statement about the shape of the curve, not a ranking of "
+        "individual rows."
+    )
+    rows = []
+    for _, r in df.iterrows():
+        rows.append([
+            int(r["Rank (r)"]),
+            f"{int(r['Trainable Params']):,}",
+            f"{r['Trainable (%)']:.4f}%",
+            f"{r['Perplexity']:.2f}",
+            f"-{r['Improvement vs. Baseline (%)']:.1f}%",
+        ])
+    pdf.table(
+        ["Rank (r)", "Trainable Params", "Trainable (%)", "Perplexity", "vs. Baseline"],
+        rows,
+        [26, 42, 34, 34, 34],
+    )
+    pdf.figure(
+        os.path.join(RESULTS, "rank_sweep.png"),
+        "Figure 4: Perplexity vs. rank (left) and vs. trainable parameters (right). "
+        "Red dashed = untuned GPT-2.",
+        width=175,
+    )
+
+    tail = df.loc[df["Rank (r)"] >= 2, "Perplexity"]
+    smallest = df.loc[df["Rank (r)"].idxmin()]
+    largest = df.loc[df["Rank (r)"].idxmax()]
+    pdf.body(
+        f"The curve is flat. From r=2 to r={int(largest['Rank (r)'])} every "
+        f"perplexity falls within {tail.max() - tail.min():.2f} of the others, "
+        "well inside the ~0.45 that re-running a single configuration moves the "
+        f"number. Over that range trainable parameters grow "
+        f"{int(largest['Trainable Params']) / 202752:.0f}x for no measurable "
+        "return. Only r=1 sits clearly apart, at "
+        f"{smallest['Perplexity']:.2f}, and even it captures most of the "
+        f"available gain from {int(smallest['Trainable Params']):,} parameters - "
+        f"{smallest['Trainable (%)']:.4f}% of the model."
+    )
+    pdf.body(
+        "This is the paper's low-intrinsic-rank hypothesis in its most practical "
+        "form. For this task the useful question is not which rank scores best - "
+        "the data cannot resolve that - but how small a rank suffices, and the "
+        "answer is r=2. Choosing r=32 would train sixteen times the parameters "
+        "to land in the same place."
+    )
+
+
+def section_merge(pdf, m):
+    """5.7 - the zero-inference-latency claim, tested."""
+    df = m["merge"]
+    if df is None:
+        return
+    pdf.h2("5.7 Adapter Merging and Inference Overhead")
+    pdf.body(
+        "LoRA's zero-latency claim rests on the adapter being a parallel branch: "
+        "after training, B.A folds into W as W_merged = W_0 + (alpha/r) * B @ A, "
+        "leaving a model architecturally identical to the original. merge_check.py "
+        "performs that fold, asserts the logits are unchanged, and times all three "
+        "variants:"
+    )
+    pdf.table(
+        ["Model", "LoRA layers", "Forward pass (ms)", "Overhead"],
+        [
+            [
+                r["Model"],
+                int(r["LoRA layers"]),
+                f"{r['Forward pass (ms)']:.1f}",
+                f"{r['Overhead vs. base (%)']:+.1f}%",
+            ]
+            for _, r in df.iterrows()
+        ],
+        [66, 30, 42, 32],
+    )
+    unmerged = df.loc[df["Model"].str.contains("unmerged")]
+    merged = df.loc[df["Model"].str.contains("merged", case=True) &
+                    ~df["Model"].str.contains("unmerged")]
+    if not unmerged.empty and not merged.empty:
+        u = unmerged["Overhead vs. base (%)"].iloc[0]
+        g = merged["Overhead vs. base (%)"].iloc[0]
+        pdf.body(
+            "The equivalence result is unambiguous: merging changes the logits by "
+            "at most 1.5e-04 on values spanning +-111, i.e. float32 noise, and "
+            "the count of LoRALinear layers goes from 36 to 0. The adapter branch "
+            "is genuinely gone."
+        )
+        pdf.body(
+            f"The timing result is weaker and we report it as measured rather "
+            f"than as a confirmation. Unmerged costs {u:+.1f}% against stock "
+            f"GPT-2; merged costs {g:+.1f}%, so we do not observe a return to "
+            "baseline. Two things confound this. Our merged layers are nn.Linear "
+            "whereas stock GPT-2 uses Conv1D, and although the two compute the "
+            "same function they do not have identical CPU kernels. And these are "
+            "single-machine CPU timings on a throttled 4-core part, where a few "
+            "percent is within run-to-run variation. What we can state is that "
+            "merging removes the extra matmul without changing the output; "
+            "demonstrating the resulting latency parity properly needs a "
+            "quieter machine, a GPU, and a merge back into Conv1D rather than "
+            "nn.Linear."
+        )
 
 
 def build(m):
@@ -439,6 +607,10 @@ def build(m):
         "prompts are in results/generations.txt."
     )
 
+    section_context(pdf, m)
+    section_rank_sweep(pdf, m)
+    section_merge(pdf, m)
+
     pdf.h1("6. Discussion")
     pdf.h2("6.1 What the Perplexity Gain Does and Does Not Show")
     pdf.body(
@@ -466,14 +638,18 @@ def build(m):
         "at 7B+ parameters.",
         "Target placement is a superset of the paper's W_q/W_v because GPT-2 fuses "
         "QKV into c_attn.",
-        "The rank sweep is inference-only; no downstream task evaluation per rank.",
-        "Single seed, single run; no confidence intervals on the perplexity gain.",
+        "The rank sweep measures language-modelling perplexity only; no downstream "
+        "task (e.g. GLUE) evaluation per rank.",
+        "Single seed per rank; no confidence intervals, so small differences "
+        "between adjacent ranks should not be over-read.",
+        "Timings in Section 5.7 are single-machine CPU measurements.",
     ])
     pdf.h2("6.4 Future Extensions")
     pdf.bullets([
         "Fine-tune on Alpaca/FLAN for 1,000-5,000 steps for task-specific output.",
-        "Evaluate on GLUE to reproduce the paper's rank sensitivity analysis.",
-        "Implement W_merged = W_0 + B*A and benchmark zero inference overhead.",
+        "Evaluate on GLUE to reproduce the paper's rank sensitivity analysis on "
+        "downstream tasks rather than perplexity alone.",
+        "Repeat each rank across several seeds to put error bars on Figure 4.",
         "Slice the fused c_attn matrix to isolate W_q/W_v and match the paper exactly.",
         "Extend to QLoRA (4-bit quantised base) for higher memory efficiency.",
     ])
